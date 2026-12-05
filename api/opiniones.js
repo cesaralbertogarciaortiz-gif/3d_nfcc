@@ -1,6 +1,9 @@
 const { cmd } = require('./_redis');
 const crypto = require('crypto');
 
+// Si el texto trae palabras ofensivas, queda en "pendientes" para que tú decidas; el resto se publica solo.
+const OFENSIVAS = /(puto|puta|pendej|mierda|chinga|verga|cabron|culero|culera|idiota|estupid|imbecil|maricon|marica|joto|zorra|perra|hijo ?de|mamon|pinche|asco)/;
+const normaliza = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
 module.exports = async (req, res) => {
@@ -28,8 +31,10 @@ module.exports = async (req, res) => {
       if (n === 1) await cmd(['EXPIRE', key, 3600]);
       if (n > 3) return res.status(429).json({ error: 'Has enviado varias opiniones seguidas. Inténtalo de nuevo más tarde.' });
       const id = Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
-      await cmd(['HSET', 'op:pend', id, JSON.stringify({ id, nombre, pedido, texto, estrellas, fecha: new Date().toISOString() })]);
-      return res.status(200).json({ ok: true });
+      const op = { id, nombre, pedido, texto, estrellas, fecha: new Date().toISOString() };
+      const dudosa = OFENSIVAS.test(normaliza(nombre + ' ' + pedido + ' ' + texto)) || /(.)\1{7,}/.test(texto);
+      await cmd(['HSET', dudosa ? 'op:pend' : 'op:ok', id, JSON.stringify(op)]);
+      return res.status(200).json({ ok: true, publicada: !dudosa });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Método no permitido' });
