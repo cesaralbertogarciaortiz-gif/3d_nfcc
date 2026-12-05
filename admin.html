@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Panel de opiniones · 3D-NFC</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#05070d;color:#eaf1ff;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:15px;color:#19c3ff;letter-spacing:.08em;text-transform:uppercase;margin:32px 0 12px}
+.m{color:#8fa0c0;font-size:14px}input{font:inherit;color:inherit;background:#0b1020;border:1px solid #18233d;border-radius:10px;padding:12px 14px;width:100%;max-width:320px}
+button{font:600 14px/1 inherit;font-family:inherit;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#1e6bff,#19c3ff)}
+button.n{background:#18233d}button.r{background:#7a1d2b}.c{background:#0b1020;border:1px solid #18233d;border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.s{color:#ffb703;letter-spacing:2px}.a{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}#e{color:#ff7b8a;margin-top:10px;min-height:22px}
+</style></head><body><div class="w">
+<h1>Panel de opiniones</h1><p class="m">Aprueba o borra las opiniones que dejan tus clientes.</p>
+<div id="login"><input id="p" type="password" placeholder="Contraseña" autocomplete="current-password"> <button id="go" type="button">Entrar</button><div id="e"></div></div>
+<div id="panel" style="display:none"><h2>Pendientes <span id="np"></span></h2><div id="pend"></div><h2>Publicadas <span id="nk"></span></h2><div id="ok"></div></div>
+</div><script>
+var pw='';function $(i){return document.getElementById(i)}
+function card(o,pend){var d=document.createElement('div');d.className='c';
+var h=document.createElement('div');h.innerHTML='<b></b> <span class="s"></span><div class="m"></div>';
+h.querySelector('b').textContent=o.nombre;h.querySelector('.s').textContent='★'.repeat(o.estrellas)+'☆'.repeat(5-o.estrellas);
+h.querySelector('.m').textContent=(o.pedido?o.pedido+' · ':'')+new Date(o.fecha).toLocaleDateString('es-MX');d.appendChild(h);
+var p=document.createElement('p');p.textContent=o.texto;d.appendChild(p);var a=document.createElement('div');a.className='a';
+if(pend){var b=document.createElement('button');b.textContent='Aprobar y publicar';b.onclick=function(){send('aprobar',o.id)};a.appendChild(b)}
+var x=document.createElement('button');x.className='r';x.textContent='Borrar';x.onclick=function(){if(confirm('¿Borrar esta opinión?'))send('borrar',o.id)};a.appendChild(x);d.appendChild(a);return d}
+function render(j){$('login').style.display='none';$('panel').style.display='';$('np').textContent='('+j.pendientes.length+')';$('nk').textContent='('+j.publicadas.length+')';
+var P=$('pend'),K=$('ok');P.textContent='';K.textContent='';
+if(!j.pendientes.length)P.innerHTML='<p class="m">No hay opiniones pendientes.</p>';if(!j.publicadas.length)K.innerHTML='<p class="m">Todavía no hay opiniones publicadas.</p>';
+j.pendientes.forEach(function(o){P.appendChild(card(o,true))});j.publicadas.forEach(function(o){K.appendChild(card(o,false))})}
+function send(accion,id){fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,accion:accion,id:id})})
+.then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(!x.ok){$('e').textContent=x.j.error||'Error';return}render(x.j)}).catch(function(){$('e').textContent='No se pudo conectar.'})}
+$('go').onclick=function(){pw=$('p').value;$('e').textContent='';send('listar','')};$('p').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()});
+</script></body></html>
